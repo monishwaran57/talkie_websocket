@@ -6,9 +6,9 @@ import os
 
 apigw = boto3.client(
     "apigatewaymanagementapi",
-    endpoint_url="https://YOUR_API_ID.execute-api.REGION.amazonaws.com/STAGE",
-    aws_access_key_id=os.getenv("AWS_ACCESS_KEY"),
-    aws_secret_access_key=os.getenv("AWS_SECRET_KEY")
+    endpoint_url=os.getenv("WEBSOCKET_ENDPOINT"),
+    aws_access_key_id=os.getenv("AWS_ACCESS_KEY1"),
+    aws_secret_access_key=os.getenv("AWS_SECRET_KEY1")
 )
 
 def handle_message(event, context):
