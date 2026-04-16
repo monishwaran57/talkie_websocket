@@ -3,19 +3,30 @@ from disconnect_handler import handle_disconnect
 from message_handler import handle_message
 
 
-def handler(event, context):
+async def route_handler(event, context):
     route = event["requestContext"]["routeKey"]
 
     if route == "$connect":
-        return handle_connect(event, {})
+        return await handle_connect(event, {})
 
     elif route == "$disconnect":
-        return handle_disconnect(event, {})
+        return await handle_disconnect(event, {})
 
     elif route == "sendMessage":
-        return handle_message(event, {})
+        return await handle_message(event, {})
 
     else:
         return {"statusCode": 400}
+
+import asyncio
+
+def handler(event, context):
+    try:
+        loop = asyncio.get_event_loop()
+    except RuntimeError:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+
+    return loop.run_until_complete(route_handler(event, context))
 
 

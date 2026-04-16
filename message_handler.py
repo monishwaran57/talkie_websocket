@@ -1,8 +1,12 @@
 import json
 import boto3
 from datetime import datetime
-from mongodb import db
+
+from motor.motor_asyncio import AsyncIOMotorClient
 import os
+
+client = AsyncIOMotorClient(os.getenv("MONGO_URI"))
+db = client[os.getenv("MONGO_DB_NAME", "misc")]
 
 apigw = boto3.client(
     "apigatewaymanagementapi",
@@ -11,13 +15,13 @@ apigw = boto3.client(
     aws_secret_access_key=os.getenv("AWS_SECRET_KEY1")
 )
 
-def handle_message(event, context):
+async def handle_message(event, context):
     body = json.loads(event["body"])
 
     sender_connection_id = event["requestContext"]["connectionId"]
 
     # 1. Get sender user_id
-    sender = db.connections.find_one({
+    sender = await db.connections.find_one({
         "connection_id": sender_connection_id
     })
 
@@ -38,22 +42,24 @@ def handle_message(event, context):
         "status": "sent"
     }
 
-    db.messages.insert_one(msg_doc)
+    await db.messages.insert_one(msg_doc)
 
     # 3. Find receiver connection
-    receiver = db.connections.find_one({
+    receiver = await db.connections.find_one({
         "user_id": receiver_id
     })
 
     if receiver:
         try:
+            print("going to send message.....................")
             apigw.post_to_connection(
                 ConnectionId=receiver["connection_id"],
-                Data=json.dumps(msg_doc, default=str)
+                Data={**msg_doc, "timestamp": str(msg_doc["timestamp"]), "_id": str(msg_doc["_id"])},
             )
         except Exception as e:
             # Handle stale connection
-            db.connections.delete_one({
+            print("exceptoin while sending message", str(e))
+            await db.connections.delete_one({
                 "connection_id": receiver["connection_id"]
             })
 
