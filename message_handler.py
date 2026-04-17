@@ -52,9 +52,10 @@ async def handle_message(event, context):
     if receiver:
         try:
             print("going to send message.....................")
+            msg_dict = {**msg_doc, "timestamp": str(msg_doc["timestamp"]), "_id": str(msg_doc["_id"])}
             apigw.post_to_connection(
                 ConnectionId=receiver["connection_id"],
-                Data={**msg_doc, "timestamp": str(msg_doc["timestamp"]), "_id": str(msg_doc["_id"])},
+                Data=json.dumps(msg_dict, default=str)
             )
         except Exception as e:
             # Handle stale connection
